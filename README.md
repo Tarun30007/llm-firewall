@@ -54,13 +54,20 @@ app/
 ## Screenshots
 
 ### Login Page
-(Add screenshot here)
+
+![Login Page](screenshots/login.png)
 
 ### Dashboard
-(Add screenshot here)
 
-### Swagger API Docs
-(Add screenshot here)
+![Dashboard](screenshots/dashboard.png)
+
+### Swagger API
+
+![Swagger API](screenshots/swagger.png)
+
+### Blocked Attack Example
+
+![Blocked Attack](screenshots/blocked_attack.png)
 
 ## Author
 
