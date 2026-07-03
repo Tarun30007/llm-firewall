@@ -25,6 +25,11 @@ from app.detectors.owasp_mapper import map_findings
 from app.sanitizer.sanitizer import sanitize
 from app.scoring.risk_engine import decide
 from app.logger import logger
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi import _rate_limit_exceeded_handler
 
 # Standard imports
 import csv
@@ -46,6 +51,17 @@ model = genai.GenerativeModel("gemini-2.0-flash")
 
 # Create FastAPI app
 app = FastAPI()
+limiter = Limiter(key_func=get_remote_address)
+
+app.state.limiter = limiter
+
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler
+)
+
+app.add_middleware(SlowAPIMiddleware)
+
 app.add_middleware(
     SessionMiddleware,
     secret_key="super_secret_firewall_key"
@@ -259,9 +275,10 @@ def logout(request: Request):
     )
 
 @app.post("/scan")
-def scan(request: PromptRequest):
+@limiter.limit("10/minute")
+def scan(request: Request, body: PromptRequest):
 
-    original_text = request.message
+    original_text = body.message
 
     regex_findings, regex_score = regex_detect(original_text)
 
@@ -345,9 +362,10 @@ ACTION: {action}
 
 
 @app.post("/proxy")
-def proxy_request(request: PromptRequest):
+@limiter.limit("5/minute")
+def proxy_request(request: Request, body: PromptRequest):
 
-    text = request.message
+    text = body.message
 
     regex_findings, regex_score = regex_detect(text)
 
