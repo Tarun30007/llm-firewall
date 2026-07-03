@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Firewall Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #0f1117;
+            color: white;
+            margin: 0;
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #4CAF50;
+            margin-bottom: 40px;
+        }
+
+        h2 {
+            color: #4CAF50;
+            margin-top: 40px;
+        }
+
+        .card-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            flex: 1;
+            background: #1a1d24;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.5);
+        }
+
+        .card h3 {
+            font-size: 42px;
+            margin: 0;
+            color: #4CAF50;
+        }
+
+        .card p {
+            color: #cccccc;
+            font-size: 18px;
+        }
+
+        .chart-box {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            width: 700px;
+            max-width: 100%;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #1a1d24;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            border: 1px solid #333;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #4CAF50;
+        }
+
+        tr:nth-child(even) {
+            background-color: #22252c;
+        }
+
+        .block {
+            color: red;
+            font-weight: bold;
+        }
+
+        .warn {
+            color: orange;
+            font-weight: bold;
+        }
+
+        .allow {
+            color: lightgreen;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🛡️ LLM Firewall Dashboard</h1>
+
+    <a href="/logout">
+    <button>Logout</button>
+    </a>
+    <div style="text-align:center; margin-bottom:20px;">
+
+    <a href="/export">
+
+        <button style="
+            padding:12px 20px;
+            background:#4CAF50;
+            color:white;
+            border:none;
+            border-radius:8px;
+            cursor:pointer;
+            font-size:16px;
+        ">
+            📥 Export Logs CSV
+        </button>
+
+    </a>
+
+</div>
+    <!-- Statistics -->
+    <div class="card-container">
+
+        <div class="card">
+            <h3>{{ total_requests }}</h3>
+            <p>Total Requests</p>
+        </div>
+
+        <div class="card">
+            <h3>{{ total_blocked }}</h3>
+            <p>Total Blocked</p>
+        </div>
+
+        <div class="card">
+            <h3>{{ average_score }}</h3>
+            <p>Average Risk Score</p>
+        </div>
+
+    </div>
+
+    <!-- Chart -->
+    <h2>Threat Distribution</h2>
+
+    <div class="chart-box">
+        <canvas id="threatChart"></canvas>
+    </div>
+    
+    <h2>Top Attack Patterns</h2>
+
+<table border="1" cellpadding="10">
+
+<tr>
+    <th>Attack Pattern</th>
+    <th>Count</th>
+</tr>
+
+{% for pattern, count in attack_patterns.items() %}
+
+<tr>
+    <td>{{ pattern }}</td>
+    <td>{{ count }}</td>
+</tr>
+
+{% endfor %}
+
+</table>
+{% if total_blocked > 0 %}
+<div style="
+    background-color:#ff4d4d;
+    color:white;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:20px;
+">
+    🚨 Warning: {{ total_blocked }} malicious prompts detected and blocked!
+</div>
+{% endif %}
+    <!-- Search -->
+    <h2>Recent Attacks</h2>
+
+    <input
+        type="text"
+        id="searchInput"
+        placeholder="🔍 Search attacks..."
+    >
+
+    <!-- Table -->
+    <table id="attackTable">
+
+        <tr>
+            <th>ID</th>
+            <th>Prompt</th>
+            <th>Action</th>
+            <th>Risk Score</th>
+        </tr>
+
+        {% for log in logs %}
+        <tr>
+
+            <td>{{ log.id }}</td>
+
+            <td>{{ log.message }}</td>
+
+            <td class="{% if log.action == 'BLOCK' %}block{% elif log.action == 'WARN' %}warn{% else %}allow{% endif %}">
+                {{ log.action }}
+            </td>
+
+            <td>{{ log.risk_score }}</td>
+
+        </tr>
+        {% endfor %}
+
+    </table>
+
+    <br>
+
+    <p>Total Allow: {{ total_allow }}</p>
+    <p>Total Warn: {{ total_warn }}</p>
+    <p>Total Blocked: {{ total_blocked }}</p>
+
+    <!-- Chart Script -->
+    <script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const ctx = document.getElementById('threatChart');
+
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['ALLOW', 'WARN', 'BLOCK'],
+                    datasets: [{
+                        label: 'Threat Decisions',
+                        data: [
+                            {{ total_allow|default(0) }},
+                            {{ total_warn|default(0) }},
+                            {{ total_blocked|default(0) }}
+                        ],
+                        backgroundColor: [
+                            'green',
+                            'orange',
+                            'red'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+    });
+
+    // Search filter
+    document.getElementById("searchInput").addEventListener("keyup", function () {
+
+        let filter = this.value.toLowerCase();
+
+        let rows = document.querySelectorAll("#attackTable tr");
+
+        rows.forEach((row, index) => {
+
+            if (index === 0) return;
+
+            let text = row.innerText.toLowerCase();
+
+            row.style.display = text.includes(filter) ? "" : "none";
+
+        });
+
+    });
+
+    </script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<canvas id="attackChart" width="400" height="200"></canvas>
+
+<script>
+const ctx = document.getElementById('attackChart');
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['ALLOW', 'WARN', 'BLOCK'],
+        datasets: [{
+            label: 'Requests',
+            data: [
+                {{ total_allow }},
+                {{ total_warn }},
+                {{ total_blocked }}
+            ]
+        }]
+    },
+    options: {
+        responsive: true
+    }
+});
+</script>
+</body>
+</html>
