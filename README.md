@@ -16,6 +16,8 @@ An AI-powered LLM Firewall built using FastAPI to detect and block prompt inject
 - Authentication & Session Management
 - Dashboard Analytics
 - CSV Export
+- Unit Testing
+- Rate Limiting Protection
 
 ## Tech Stack
 
