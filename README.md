@@ -59,7 +59,7 @@ app/
 
 ### Dashboard
 
-![Dashboard](screenshots/dashboard.png)
+![Dashboard](screenshots/Dashboard.png)
 
 ### Swagger API
 
@@ -97,10 +97,6 @@ app/
 ├── templates/
 └── main.py
 ```
-
-## Screenshots
-
-(Add screenshots here)
 
 ## Author
 
